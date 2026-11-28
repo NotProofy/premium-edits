@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "premium-edits",
+  "description": "Premium video editing skill for Claude Code, built on HyperFrames + FFmpeg.",
+  "owner": {
+    "name": "NotProofy"
+  },
+  "plugins": [
+    {
+      "name": "premium-edits",
+      "description": "One video-editing director skill: long form, shorts, podcasts, explainers, long-to-short, ranking videos, carousels and SaaS animations. Premium captions, cards, motion graphics, color grade, sound design, split view and silence removal.",
+      "source": "./",
+      "category": "productivity",
+      "license": "MIT"
+    }
+  ]
+}

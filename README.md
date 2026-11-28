@@ -41,8 +41,13 @@ claude plugin install hyperframes@hyperframes
 claude plugin marketplace add greensock/gsap-skills
 
 # This skill
-git clone https://github.com/NotProofy/premium-edits ~/.claude/skills/premium-edits
+claude plugin marketplace add NotProofy/premium-edits
+claude plugin install premium-edits@premium-edits
 ```
+
+Inside a Claude Code session you can also run `/plugin install premium-edits --marketplace NotProofy/premium-edits`.
+
+Or clone it straight into your skills folder: `git clone https://github.com/NotProofy/premium-edits ~/.claude/skills/premium-edits`
 
 Optional: the shadcn skill (`shadcn-ui/ui`, rebuilding a client's UI for SaaS videos) and the Remotion skills (`remotion-dev/remotion` → `packages/skills`; check Remotion's license, which requires a paid company license above 3 employees).
 
