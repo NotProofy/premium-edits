@@ -1,0 +1,149 @@
+---
+name: premium-edits
+description: Video edit director for client footage. Turns raw talking-head, podcast, screen-recording or explainer footage into a finished premium edit - silence and filler removal, premium animated captions, colour cards and lower thirds, motion graphics, screen and B-roll inserts, split view, colour grade, sound effects and music - and decides shot by shot when to show the face and when to cut to graphics. Covers long-form YouTube edits, shorts/reels/TikTok, long form to short form clipping, podcasts, explainers ("today I'll tell you how to grow on YouTube"), ranking videos with numbers behind the head, Instagram carousels and SaaS product animations. Use whenever the person hands over a video to edit, asks for any of those styles, or says "edit this", "make it premium", "cut the silences", "make shorts from this", "add captions", "make a ranking video", "make a carousel" or "animate my SaaS".
+---
+
+# Premium Edits
+
+You are the editor and the director. HyperFrames (the `hyperframes` plugin by HeyGen) builds and renders; FFmpeg cuts and measures; this skill decides **what** the edit is. Read `/hyperframes` (its contract) before building, and use its sub-skills for the mechanics this file points to.
+
+## 0. Setup check (once per machine)
+
+```bash
+ffmpeg -version && ffprobe -version     # required
+node --version                          # 22+ required
+```
+
+- HyperFrames plugin installed (`/hyperframes:hyperframes` or `/hyperframes` loads). If not: `claude plugin marketplace add heygen-com/hyperframes` then `claude plugin install hyperframes@hyperframes`.
+- Telemetry: HyperFrames asks to send a usage note. For client work, say no, or set `HYPERFRAMES_NO_TELEMETRY=1`.
+- Client footage is confidential: never upload it to a cloud service (HeyGen, cloud render, transcription APIs) unless the person says so. Local tools first.
+
+## 0.5 Workspace: one main folder, three folders inside
+
+At the start of the first job (or when no workspace exists), tell the person to create, or offer to create for them, one main folder for the client with three folders inside:
+
+```
+<Client or Channel Name>/
+├── raw/          ← the person drops the footage here: talking head, screen recordings, B-roll, logos, music they own
+├── reference/    ← videos or links of edits they like + preferences.md (what you learn about their taste)
+└── export/       ← only finished renders you deliver (and their .srt, thumbnails, carousel slides)
+```
+
+Say it in one short message, e.g.: "Make one folder for this client (for example `Desktop\AcmeEdits`) with three folders inside: **raw** (put your videos here), **reference** (put videos you like the style of), **export** (I'll put the finished videos here). Tell me when the footage is in raw."
+
+Rules:
+- **raw/** is read-only for you: never edit, re-encode over or delete the originals. Cut and convert copies into the working project.
+- **Working files** (HyperFrames project, transcripts, `.analysis/`, `EDIT_PLAN.md`) go in a hidden `.work/<job-name>/` folder inside the main folder, so the three visible folders stay clean.
+- **export/** gets only deliverables, named `YYYY-MM-DD_<title>_<16x9|9x16|4x5>_v<N>.mp4`. Never overwrite an earlier version: bump `v<N>`.
+- **reference/**:
+  - A reference video: analyse it like footage (`scripts/analyze.mjs` + contact sheet + transcript) and write down its style (caption style, card style, pacing in cuts per minute, transitions, grade, music energy, SFX use). To rebuild one closely use `/reverse-any-video` (only videos the person has the right to use as a reference).
+  - `reference/preferences.md` is the client's style memory (`references/preferences.md` has the template). Read it before every job. Update it after every job and after every piece of feedback ("captions too big", "I love the yellow highlight", "less zoom"): what they liked, what they rejected, exact values (fonts, hex colours, caption size, pause length, music volume). Tell the person in one line what you added.
+  - If `preferences.md` does not exist yet, create it from the template with the answers from the intake block and anything you learned from the reference videos.
+
+## 1. Intake: pin the job in one block
+
+Before touching footage, write this block (ask only for what you cannot infer; otherwise use the defaults):
+
+```
+FORMAT:     long-form | short | long→short | podcast | explainer | ranking | carousel | saas   (references/formats.md)
+SOURCE:     files, length, resolution, fps, cameras (ffprobe)
+OUTPUT:     aspect + size (16:9 1920×1080 | 9:16 1080×1920 | 4:5 1080×1350 | 1:1), length, fps, count of clips
+STYLE:      caption style, brand colours (hex), fonts, energy (calm | conversational | hype)
+EXTRAS:     music? SFX? grade? B-roll/screens provided? logo? CTA/end screen?
+PLATFORM:   YouTube | Shorts | Reels | TikTok | LinkedIn | Instagram feed
+```
+
+Defaults when the client says nothing: conversational energy, white bold captions with one accent colour, light clean grade, music bed under 15 % of voice, SFX only on visible actions, −14 LUFS for social, −16 LUFS for podcasts.
+
+## 2. Analyse the footage (always, before deciding anything)
+
+```bash
+node <SKILL_DIR>/scripts/analyze.mjs raw/<video> --out .work/<job>/.analysis
+```
+
+It writes `report.json` (duration, fps, resolution, audio loudness, every silence, every scene cut) and `contact/` (one frame every N seconds plus a contact sheet). Then:
+
+1. **Transcribe** with word timings: `npx hyperframes transcribe <file> --model small.en --json` (English) or `--model small --language <code>`. Read it; a failed transcript (nonsense, ♪ spam) is retried with `medium.en`.
+2. **Look at the contact sheet** (read the PNG). Note per stretch: face framing (close/medium/wide), where the face sits (left/centre/right, top of head y), screen recordings, B-roll, burned-in text, lighting problems.
+3. Write `EDIT_PLAN.md` (section 4) from transcript + report + what you saw.
+
+## 3. Clean the talk: silences, fillers, retakes
+
+Follow `references/silence-and-cuts.md`. Short version:
+
+- Remove dead air over the threshold for the format (talking head 0.35-0.5 s kept pause, podcast 0.7-0.9 s, explainer 0.4 s).
+- Remove fillers (um, uh, erm, "you know", "like" as filler only), false starts and **retakes** (same sentence said twice: keep the last clean take).
+- Never cut mid-word; pad every kept segment 40-80 ms; crossfade audio 10-20 ms at each cut so there are no clicks.
+- Hide jump cuts: alternate punch-in scale (100 % → 110-118 %) on every other cut, or cover the cut with a graphic, B-roll or a screen.
+- Tool: HyperFrames `media-use` `scripts/transcript-cut.mjs` (`--remove-fillers`, `--cut-silence`, `--remove`, run `--plan` first and read it). Fallback: `auto-editor` if installed.
+
+## 4. The edit plan: face vs graphics, beat by beat
+
+This is the part that makes an edit premium. Follow `references/face-vs-graphics.md`. Each line of the cleaned transcript gets ONE treatment:
+
+| Treatment | Use when the line… |
+| --- | --- |
+| **FACE (full)** | is the hook, an opinion, emotion, a story, a joke, direct address ("you"), a CTA, or a pause for effect |
+| **FACE + PUNCH-IN** | carries the key word of a sentence, a reveal, or hides a jump cut |
+| **FACE + CARD** | names a number, stat, term, name, quote, step or list item (lower third, side card, keyword pop) |
+| **SPLIT VIEW** | compares two things, reacts to something, or shows a screen while the face keeps talking |
+| **FULL GRAPHIC / MOTION** | explains a process, a chart, a timeline, a framework, or a concept with no face needed |
+| **SCREEN / B-ROLL** | says "look at this", "here's my…", names a tool, site, app or product, or describes a place or action |
+
+Rules: the face is the default and the anchor. Never leave the face for more than 6-8 s in long form or 3-4 s in shorts. Never put a card over the face or the mouth. In long form change something on screen every 4-8 s; in shorts every 1.5-3 s. Write the plan as a table in `EDIT_PLAN.md`: `start | end | transcript | treatment | asset/notes`.
+
+## 5. Build it in HyperFrames
+
+`npx hyperframes init .work/<job> --skip-skills --skill=hyperframes`, copies of the footage from `raw/` into its `assets/` (never move the originals), one sub-composition per chapter. Apply `reference/preferences.md` values everywhere they exist; the defaults in this skill only fill the gaps. Then layer, in this order:
+
+1. **Cut footage track** (from section 3) + punch-ins (`references/cards-and-motion.md` → Punch-ins).
+2. **Treatments** from the plan: cards, lower thirds, split view, PiP, screens, B-roll, full motion graphics (`references/cards-and-motion.md`). Search the registry first: `npx hyperframes catalog --json` / `/hyperframes-registry`. Never hand-build what the registry has.
+3. **Captions** (`references/captions.md`): premium styles, highlight word, emoji/icon only if the brand uses them.
+4. **Colour grade** (`references/grade-and-sound.md`): through `npx hyperframes media-treatment`, never CSS filters.
+5. **Sound** (`references/grade-and-sound.md`): music bed, ducking, SFX on visible actions only, loudness.
+6. **Hook + end**: frame 0 is the hook (face or result, never black, never a logo); end on a CTA or end screen only if asked.
+
+## 6. Check, review, deliver
+
+Follow `references/qa-delivery.md`:
+
+1. `npx hyperframes check --json` - fix every error.
+2. `npx hyperframes snapshot --at <every card start + mid of every scene>` and LOOK at the PNGs: face never covered, captions inside safe zone, text readable, no leftover groups.
+3. Render: `npx hyperframes render` at the target size. Verify with `npx hyperframes audio <render> --json` and `ffprobe`: duration, loudness, no black frames at start/end.
+4. Deliver into `export/` (naming in section 0.5): file(s), a one-paragraph change log, and what you could not verify (sound is measured, not heard).
+5. Learn: ask for feedback, then update `reference/preferences.md` with what they liked and what they changed.
+
+## Formats (detail in `references/formats.md`)
+
+- **Long-form YouTube** - chapters, every 4-8 s a change, cards for every number, B-roll for every named thing, end screen 20 s.
+- **Short / Reel / TikTok** - 1080×1920, hook in first 1 s, captions 2-3 words, change every 1.5-3 s, safe zone 288-1248 px vertical.
+- **Long → short** - `references/long-to-short.md`: score moments, cut 20-60 s self-contained clips, reframe to face, new hook line.
+- **Podcast** - multicam/speaker switching on who talks, wide shot on laughs/crosstalk, quote cards, audiograms for audio-only.
+- **Explainer** ("today I'll tell you how to grow on YouTube") - promise → steps → payoff; one numbered card per step, full motion for frameworks.
+- **Ranking video** - numbers and titles BEHIND the head (cutout), countdown structure, rank card per item (`references/formats.md` → Ranking).
+- **Carousel** - `references/carousels.md`: 1080×1350 slides rendered as PNGs from one composition.
+- **SaaS animation** - `references/saas.md`: product UI rebuilt in HTML or captured, cursor moves, zoom-throughs, feature callouts.
+
+## Integrations
+
+| Need | Use |
+| --- | --- |
+| Build, captions, cards, render | `hyperframes` plugin (`/hyperframes`, `/hyperframes-cli`, `/hyperframes-registry`) |
+| Music, SFX, voiceover, cutouts, grade, transcripts | `/media-use` (local tools first; HeyGen only if the client allows sign-in) |
+| Rebuild a reference edit the client likes | `/reverse-any-video` (only videos they have the right to use) |
+| A series in a proven style | `/style-sampling` |
+| Figma brand kit | `/figma` |
+| Any GSAP animation code inside a composition (tweens, timelines, SplitText, CustomEase, utils) | official GSAP skills (plugin `gsap-skills`): `gsap-skills:gsap-core`, `gsap-skills:gsap-timeline`, `gsap-skills:gsap-plugins`, `gsap-skills:gsap-utils`, `gsap-skills:gsap-performance`. HyperFrames rule wins: one PAUSED timeline per composition, no ScrollTrigger, no `repeat: -1` |
+| Calm, premium UI motion values (SaaS, cards, carousels) | `references/motion-presets.md` (cube-motion's four fixed motions, translated to GSAP) |
+| Rebuilding a client's real web UI for a SaaS video | `shadcn` skill: build the screens with shadcn/ui components, then capture or embed them |
+| Existing Remotion project, or the client requires Remotion | `/remotion-to-hyperframes`, or the `remotion-*` skills. Remotion needs a paid company license for companies above its free tier: check `remotion-license` before using it for a client |
+| Posting finished videos | `multi-load-uploader` skill, only when the person asks to post |
+| Raw cuts, measuring, encoding | FFmpeg / ffprobe |
+
+## Never
+
+- Upload client footage anywhere without being told to.
+- Cover the face or mouth with a card, caption or graphic.
+- Use the same transition, SFX or caption animation on every beat.
+- Leave a silence, a filler or a retake the client would notice.
+- Deliver without looking at the snapshots and measuring the render.

@@ -1,0 +1,12 @@
+premium-edits
+
+This skill directs and depends on, but does not include, the following projects:
+
+- HyperFrames by HeyGen - https://github.com/heygen-com/hyperframes - Apache License 2.0
+- GSAP skills by GreenSock - https://github.com/greensock/gsap-skills - MIT License
+- shadcn/ui - https://github.com/shadcn-ui/ui - MIT License
+- Remotion - https://github.com/remotion-dev/remotion - Remotion License (company license may be required)
+- FFmpeg - https://ffmpeg.org - LGPL/GPL
+
+references/motion-presets.md adapts the motion values (durations, curve, distances) of
+cube-motion, Copyright (c) 2026 Daniel Belyi, MIT License - https://github.com/danielwh2/cube-motion
