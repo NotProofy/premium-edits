@@ -2,9 +2,10 @@
 
 ## 1. Find them
 
-- `scripts/analyze.mjs` lists every silence (`silencedetect`, default −35 dB, ≥ 0.3 s) in `report.json → silences`.
-- The transcript (word timings) gives fillers, repeats and gaps between words.
-- Real speech sits around −16 to −26 dB; tune the threshold to the room: noisy room −30 dB, treated studio −40 dB. Check: the speech parts should have no "silences" inside words.
+- `scripts/analyze.mjs` lists the long silences (`silencedetect`, default −35 dB, ≥ 0.3 s) in `report.json → silences`. That is the overview; it misses short pauses.
+- **The pause map you cut on:** `node <SKILL_DIR>/scripts/cutlab.mjs pauses <clip>` (−28 dB, ≥ 0.06 s by default; `--noise`, `--min` to tune). On the first real job it found a 1.39 s pause the −35 dB pass reported as speech, and a speech start at 0.40 s where Whisper said 0.00 s.
+- The transcript gives *what* is said: fillers, repeats, retakes. Its word times drift 0.1-0.3 s around pauses, and Whisper can double a word ("one one"), so never cut on transcript times alone.
+- Real speech sits around −16 to −26 dB; tune the threshold to the room: noisy room −24 to −30 dB, treated studio −35 to −40 dB. Check: the speech parts should have no "silences" inside words.
 
 ## 2. What to remove
 
@@ -21,7 +22,24 @@ Never remove: a deliberate dramatic pause before a punchline (keep ≤ 0.8 s), l
 
 ## 3. Cut cleanly
 
-- Cut at word boundaries from the transcript, never inside a word. Pad 40-80 ms before the first kept word and after the last.
+- Cut inside the gaps of the pause map, never inside a word. Keep 40-80 ms of the gap before the first kept word and after the last.
+- **A stutter or repeated word** inside fast speech has no clean gap. Map the energy between the words, 20 ms at a time, and cut between two dips:
+
+  ```bash
+  node <SKILL_DIR>/scripts/cutlab.mjs energy clip.mp4 4.5 5.6
+  # 4.50:-21 … 4.80:-30 4.82:-31 … 5.18:-28 …  → candidate cut 4.82 → 5.18
+  ```
+
+- **Prove the cut before using it.** Assemble only that splice and transcribe it:
+
+  ```bash
+  echo '[{"file":"clip.mp4","from":3.15,"to":4.82},{"file":"clip.mp4","from":5.18,"to":6.80}]' > splice.json
+  node <SKILL_DIR>/scripts/cutlab.mjs assemble splice.json splice.wav
+  uv run --no-project --python 3.12 --with faster-whisper==1.1.1 --with requests python -I <SKILL_DIR>/scripts/transcribe.py . splice.wav
+  ```
+
+  Test two or three windows at once and keep the one that reads cleanly. On the first real job the first window removed "for" instead of the repeated "one"; only the transcript of the splice showed it.
+- **Assemble the whole cut and transcribe it** (`cutlab.mjs assemble plan.json cut.wav` → `transcribe.py`): it proves no word was clipped, and its word times are already in output time, so captions line up with the edit.
 - 10-20 ms audio crossfade at every cut (no clicks). Check room tone is continuous; if the background noise jumps, add a matching room-tone bed under the cut.
 - Plan first, then encode:
 
@@ -46,6 +64,6 @@ Pick per cut, in this order of preference:
 
 ## 5. Verify
 
-- Re-transcribe the cut file: no fillers left, no doubled words at seams, no clipped first/last syllables.
+- Re-transcribe the cut (the assembled `cut.wav`): no fillers left, no doubled words at seams, no clipped first/last syllables.
 - `ffprobe` duration = sum of kept segments (± 1 frame per cut).
 - Watch-listen check is not possible for you: say in the delivery note the cut was checked by transcript and waveform, and list any spots you were unsure about with timestamps.

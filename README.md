@@ -27,7 +27,7 @@ Open that folder in Claude Code and say "edit the video in raw as a short" (or a
 
 ## Install
 
-Requirements: [Claude Code](https://claude.com/claude-code), Node.js 22+, FFmpeg.
+Requirements: [Claude Code](https://claude.com/claude-code), Node.js 22+, FFmpeg. Optional: Python 3.12 + [uv](https://docs.astral.sh/uv/) for the on-device transcription fallback.
 
 ```bash
 # FFmpeg (Windows; macOS: brew install ffmpeg)
@@ -39,6 +39,7 @@ claude plugin install hyperframes@hyperframes
 
 # Official GSAP skills (animation code)
 claude plugin marketplace add greensock/gsap-skills
+claude plugin install gsap-skills@gsap-skills
 
 # This skill
 claude plugin marketplace add NotProofy/premium-edits
@@ -50,6 +51,19 @@ Inside a Claude Code session you can also run `/plugin install premium-edits --m
 Or clone it straight into your skills folder: `git clone https://github.com/NotProofy/premium-edits ~/.claude/skills/premium-edits`
 
 Optional: the shadcn skill (`shadcn-ui/ui`, rebuilding a client's UI for SaaS videos) and the Remotion skills (`remotion-dev/remotion` → `packages/skills`; check Remotion's license, which requires a paid company license above 3 employees).
+
+If `marketplace add heygen-com/hyperframes` times out (the repo is about 550 MB), set `$env:CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS = '900000'` in the same PowerShell and run it again. More fixes: `references/troubleshooting.md`.
+
+## What's inside
+
+| Path | What it is |
+| --- | --- |
+| `SKILL.md` | The director: intake, analysis, cuts, face-vs-graphics plan, build, QA |
+| `references/` | Formats, captions, cards and motion, grade and sound, long → short, carousels, SaaS, QA, troubleshooting, client preferences template |
+| `scripts/analyze.mjs` | Footage report: loudness, silences, scene cuts, timestamped contact sheet |
+| `scripts/cutlab.mjs` | Fine pause map, energy map for stutters, splice/cut audio assembly |
+| `scripts/transcribe.py` | On-device word-level transcription (faster-whisper, decoded by FFmpeg) |
+| `templates/build-short.mjs` | Working build of a 9:16 "N rules" short: stacked layout, word-pop captions, step cards, recap |
 
 ## Privacy
 

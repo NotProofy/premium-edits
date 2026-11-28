@@ -53,5 +53,20 @@ Defaults from `/hyperframes` → `references/sound.md`; levels and mixing from `
 - Peak lands one frame after the picture. Rotate 2-3 variants of any repeated sound. 3-6 dB over the bed.
 - Free sources via `/media-use` (`--type sfx`; credit CC BY items in the description).
 
+### Bundled SFX (no account, no network)
+
+The HyperFrames plugin ships 19 files under the Pixabay Content License (commercial use, no attribution required) at `<hyperframes plugin>/skills/media-use/audio/assets/sfx/`: `whoosh`, `whoosh-short`, `whoosh-cinematic`, `pop`, `click`, `click-soft`, `key-press`, `typing`, `riser`, `impact-bass-1`, `impact-bass-2`, `sparkle`, `chime`, `ping`, `notification`, `error`, `glitch-1/2/3` (`manifest.json` beside them has durations and recommended uses). Copy the ones you use into the project's `assets/sfx/`.
+
+| File | Length | Use it like this |
+| --- | --- | --- |
+| `impact-bass-1` | 2.1 s | hook landing at frame 0, volume ~0.55 |
+| `pop` | 0.72 s | each card or step chip landing, ~0.5 |
+| `whoosh`, `whoosh-short` | 0.57 s | a wipe or whip transition, starting 0.12-0.2 s before the cut, ~0.45 |
+| `riser` | 10 s file, loud only from ~1.5 s to ~4.5 s | `data-media-start="1.5" data-duration="1.8"`, starting 1.65 s before the hit |
+| `whoosh-cinematic` | 5.5 s | trim to 1.6 s with a 0.25 s fade-out, for a colour flood or end card |
+| `sparkle` | 1.8 s | a final CTA chip, ~0.35 |
+
+Give every `<audio>` an `id`, `data-duration` and (for a slice) `data-media-start`, or `check` treats it as running to the end of the video.
+
 ### Verify
 `npx hyperframes audio <render> --json`: sound present, hits on picture hits, loudness in range. State in the delivery note it was measured, not heard.

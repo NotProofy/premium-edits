@@ -17,6 +17,8 @@ node --version                          # 22+ required
 - HyperFrames plugin installed (`/hyperframes:hyperframes` or `/hyperframes` loads). If not: `claude plugin marketplace add heygen-com/hyperframes` then `claude plugin install hyperframes@hyperframes`.
 - Telemetry: HyperFrames asks to send a usage note. For client work, say no, or set `HYPERFRAMES_NO_TELEMETRY=1`.
 - Client footage is confidential: never upload it to a cloud service (HeyGen, cloud render, transcription APIs) unless the person says so. Local tools first.
+- Python 3.12 + `uv` for the transcription fallback (`scripts/transcribe.py`).
+- When something fails (plugin add times out, the plugin pins a CLI version npm doesn't have yet, `whisper_unavailable`, a stuck model download, a Windows Application Control block, a registry timeout, "not recognized" after an install), read `references/troubleshooting.md` before improvising. Never weaken a security protection to get past an error.
 
 ## 0.5 Workspace: one main folder, three folders inside
 
@@ -32,6 +34,7 @@ At the start of the first job (or when no workspace exists), tell the person to 
 Say it in one short message, e.g.: "Make one folder for this client (for example `Desktop\AcmeEdits`) with three folders inside: **raw** (put your videos here), **reference** (put videos you like the style of), **export** (I'll put the finished videos here). Tell me when the footage is in raw."
 
 Rules:
+- **Use the folders the person already made, as they named them** (e.g. `raw vedio`, `refrence`, `export`): never rename or recreate them. Only create missing ones, and only when asked or offered.
 - **raw/** is read-only for you: never edit, re-encode over or delete the originals. Cut and convert copies into the working project.
 - **Working files** (HyperFrames project, transcripts, `.analysis/`, `EDIT_PLAN.md`) go in a hidden `.work/<job-name>/` folder inside the main folder, so the three visible folders stay clean.
 - **export/** gets only deliverables, named `YYYY-MM-DD_<title>_<16x9|9x16|4x5>_v<N>.mp4`. Never overwrite an earlier version: bump `v<N>`.
@@ -63,9 +66,17 @@ node <SKILL_DIR>/scripts/analyze.mjs raw/<video> --out .work/<job>/.analysis
 
 It writes `report.json` (duration, fps, resolution, audio loudness, every silence, every scene cut) and `contact/` (one frame every N seconds plus a contact sheet). Then:
 
-1. **Transcribe** with word timings: `npx hyperframes transcribe <file> --model small.en --json` (English) or `--model small --language <code>`. Read it; a failed transcript (nonsense, ♪ spam) is retried with `medium.en`.
-2. **Look at the contact sheet** (read the PNG). Note per stretch: face framing (close/medium/wide), where the face sits (left/centre/right, top of head y), screen recordings, B-roll, burned-in text, lighting problems.
-3. Write `EDIT_PLAN.md` (section 4) from transcript + report + what you saw.
+1. **Transcribe** with word timings: `npx hyperframes transcribe <file> --model small.en --json` (English) or `--model small --language <code>`. Read it; a failed transcript (nonsense, ♪ spam) is retried with `medium.en`. If it reports `whisper_unavailable`, or the Parakeet model download stalls, use the on-device fallback:
+
+   ```bash
+   uv run --no-project --python 3.12 --with faster-whisper==1.1.1 --with requests \
+     python -I <SKILL_DIR>/scripts/transcribe.py .work/<job> <clip1> <clip2> ...
+   ```
+
+   Whisper word times drift 0.1-0.3 s around pauses and can double a word: use them for *what* is said, not *where* to cut (section 3).
+2. **Look at the contact sheet** (read the PNG). Note per stretch: face framing (close/medium/wide), where the face sits (left/centre/right, top of head y), screen recordings, B-roll, lighting problems, and **burned-in captions or text**.
+3. **Burned-in captions** (common in AI-generated or app-recorded clips): never stack your captions on top of them. Use the **stacked layout**: the video fills a stage at the top of the 1080×1920 frame (about the top 1310 px, cropped just above the highest burned text across all clips, i.e. its top edge in output pixels minus ~30 px), and a brand panel fills the rest (step tracker, big rule number). Your captions and cards sit over the video inside the safe zone. Verify with snapshots at the exact source times the burned text appears. `templates/build-short.mjs` is a working build of this layout. Tell the client to record without on-screen captions next time.
+4. Write `EDIT_PLAN.md` (section 4) from transcript + report + what you saw.
 
 ## 3. Clean the talk: silences, fillers, retakes
 
@@ -75,7 +86,11 @@ Follow `references/silence-and-cuts.md`. Short version:
 - Remove fillers (um, uh, erm, "you know", "like" as filler only), false starts and **retakes** (same sentence said twice: keep the last clean take).
 - Never cut mid-word; pad every kept segment 40-80 ms; crossfade audio 10-20 ms at each cut so there are no clicks.
 - Hide jump cuts: alternate punch-in scale (100 % → 110-118 %) on every other cut, or cover the cut with a graphic, B-roll or a screen.
-- Tool: HyperFrames `media-use` `scripts/transcript-cut.mjs` (`--remove-fillers`, `--cut-silence`, `--remove`, run `--plan` first and read it). Fallback: `auto-editor` if installed.
+- **Cut on the pause map, not on transcript times:** `node <SKILL_DIR>/scripts/cutlab.mjs pauses <clip>` (−28 dB, ≥ 0.06 s). For a stutter or repeated word, find the dip between the words with `cutlab.mjs energy <clip> <from> <to>`.
+- **Prove every stutter/retake cut:** assemble just that splice (`cutlab.mjs assemble plan.json splice.wav`) and transcribe it. Keep the cut only if it reads cleanly; on the first real job the first guess removed "for" instead of the repeated "one".
+- **Caption timing:** assemble the whole cut (`cutlab.mjs assemble`) and transcribe that file, so every word time is already in output time.
+- **Prep the clips:** copy from raw, normalise loudness with two-pass `loudnorm` to −14 LUFS (social) / −16 (podcast), and re-encode with a keyframe every second (`-c:v libx264 -crf 15 -g <fps> -keyint_min <fps>`), or seeking freezes.
+- Other tools: HyperFrames `media-use` `scripts/transcript-cut.mjs` (`--remove-fillers`, `--cut-silence`, `--remove`, run `--plan` first and read it), or `auto-editor` if installed.
 
 ## 4. The edit plan: face vs graphics, beat by beat
 
@@ -94,21 +109,23 @@ Rules: the face is the default and the anchor. Never leave the face for more tha
 
 ## 5. Build it in HyperFrames
 
-`npx hyperframes init .work/<job> --skip-skills --skill=hyperframes`, copies of the footage from `raw/` into its `assets/` (never move the originals), one sub-composition per chapter. Apply `reference/preferences.md` values everywhere they exist; the defaults in this skill only fill the gaps. Then layer, in this order:
+`npx hyperframes init .work/<job> --skip-skills --skill=hyperframes` (no `--json` on `init`), copies of the footage from `raw/` into its `assets/` (never move the originals), one sub-composition per chapter. Apply `reference/preferences.md` values everywhere they exist; the defaults in this skill only fill the gaps. Then layer, in this order:
 
 1. **Cut footage track** (from section 3) + punch-ins (`references/cards-and-motion.md` → Punch-ins).
 2. **Treatments** from the plan: cards, lower thirds, split view, PiP, screens, B-roll, full motion graphics (`references/cards-and-motion.md`). Search the registry first: `npx hyperframes catalog --json` / `/hyperframes-registry`. Never hand-build what the registry has.
 3. **Captions** (`references/captions.md`): premium styles, highlight word, emoji/icon only if the brand uses them.
 4. **Colour grade** (`references/grade-and-sound.md`): through `npx hyperframes media-treatment`, never CSS filters.
 5. **Sound** (`references/grade-and-sound.md`): music bed, ducking, SFX on visible actions only, loudness.
-6. **Hook + end**: frame 0 is the hook (face or result, never black, never a logo); end on a CTA or end screen only if asked.
+6. **Hook + end**: frame 0 is the hook (face or result, never black, never a logo) and the hook text is already visible on frame 0 (settle it with a scale punch, never a fade-in from 0); end on a CTA or end screen only if asked.
+
+For a 9:16 talking-head short in an "N rules / N steps" shape, start from `templates/build-short.mjs`: it generates the whole composition (segments, punch-ins, wipe and whip transitions, word-pop captions, step cards, progress pills, recap, SFX lanes) from an edit-plan list and the cut transcript. Edit its `SEGMENTS`, `STEPS`, `HOOK` and colours rather than writing the HTML by hand.
 
 ## 6. Check, review, deliver
 
 Follow `references/qa-delivery.md`:
 
 1. `npx hyperframes check --json` - fix every error.
-2. `npx hyperframes snapshot --at <every card start + mid of every scene>` and LOOK at the PNGs: face never covered, captions inside safe zone, text readable, no leftover groups.
+2. `npx hyperframes snapshot --at <every card start + mid of every scene>`, tile the PNGs into one contact sheet with ffmpeg `xstack`, and LOOK at it: face never covered, captions inside safe zone, text readable, no leftover groups, no burned-in text showing. Send the sheet to the person when they ask what you are doing.
 3. Render: `npx hyperframes render` at the target size. Verify with `npx hyperframes audio <render> --json` and `ffprobe`: duration, loudness, no black frames at start/end.
 4. Deliver into `export/` (naming in section 0.5): file(s), a one-paragraph change log, and what you could not verify (sound is measured, not heard).
 5. Learn: ask for feedback, then update `reference/preferences.md` with what they liked and what they changed.
@@ -116,7 +133,7 @@ Follow `references/qa-delivery.md`:
 ## Formats (detail in `references/formats.md`)
 
 - **Long-form YouTube** - chapters, every 4-8 s a change, cards for every number, B-roll for every named thing, end screen 20 s.
-- **Short / Reel / TikTok** - 1080×1920, hook in first 1 s, captions 2-3 words, change every 1.5-3 s, safe zone 288-1248 px vertical.
+- **Short / Reel / TikTok** - 1080×1920, hook on frame 0, captions 3-4 words, change every 1.5-3 s, safe zone 288-1248 px vertical and x 120-780 below y 840 (TikTok rail).
 - **Long → short** - `references/long-to-short.md`: score moments, cut 20-60 s self-contained clips, reframe to face, new hook line.
 - **Podcast** - multicam/speaker switching on who talks, wide shot on laughs/crosstalk, quote cards, audiograms for audio-only.
 - **Explainer** ("today I'll tell you how to grow on YouTube") - promise → steps → payoff; one numbered card per step, full motion for frameworks.
@@ -130,6 +147,8 @@ Follow `references/qa-delivery.md`:
 | --- | --- |
 | Build, captions, cards, render | `hyperframes` plugin (`/hyperframes`, `/hyperframes-cli`, `/hyperframes-registry`) |
 | Music, SFX, voiceover, cutouts, grade, transcripts | `/media-use` (local tools first; HeyGen only if the client allows sign-in) |
+| Sound effects with no account | 19 bundled Pixabay-licensed files (free commercial use) in the HyperFrames plugin at `skills/media-use/audio/assets/sfx/` (whoosh, pop, riser, impact-bass, sparkle, click, typing…); see `references/grade-and-sound.md` |
+| On-device transcription fallback, cut maps, splice tests | `scripts/transcribe.py`, `scripts/cutlab.mjs` |
 | Rebuild a reference edit the client likes | `/reverse-any-video` (only videos they have the right to use) |
 | A series in a proven style | `/style-sampling` |
 | Figma brand kit | `/figma` |
