@@ -63,6 +63,9 @@ If `marketplace add heygen-com/hyperframes` times out (the repo is about 550 MB)
 | `scripts/analyze.mjs` | Footage report: loudness, silences, scene cuts, timestamped contact sheet |
 | `scripts/cutlab.mjs` | Fine pause map, energy map for stutters, splice/cut audio assembly |
 | `scripts/transcribe.py` | On-device word-level transcription (faster-whisper, decoded by FFmpeg) |
+| `scripts/make-sfx.mjs`, `assets/sfx/` | Original sound-effect pack: 14 sounds generated in code (MIT) |
+| `scripts/art.mjs`, `assets/textures/` | Pencil, colored-pencil, neon, comic, halftone, VHS and chalk looks for footage; 8 textures |
+| `templates/fx-kit.mjs`, `templates/art-kit.mjs` | Subscribe button, keyframes, badges, counter, burst, doodles, neon text and frames, textures |
 | `templates/build-short.mjs` | Working build of a 9:16 "N rules" short: stacked layout, word-pop captions, step cards, recap |
 
 ## Privacy

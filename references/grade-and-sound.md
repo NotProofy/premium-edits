@@ -53,6 +53,10 @@ Defaults from `/hyperframes` → `references/sound.md`; levels and mixing from `
 - Peak lands one frame after the picture. Rotate 2-3 variants of any repeated sound. 3-6 dB over the bed.
 - Free sources via `/media-use` (`--type sfx`; credit CC BY items in the description).
 
+### Our own SFX pack
+
+`assets/sfx/` in this skill: 14 original sounds with peak times in `manifest.json`, and `sfxAudio()` in `templates/fx-kit.mjs` to place them. See `effects-toolkit.md`.
+
 ### Bundled SFX (no account, no network)
 
 The HyperFrames plugin ships 19 files under the Pixabay Content License (commercial use, no attribution required) at `<hyperframes plugin>/skills/media-use/audio/assets/sfx/`: `whoosh`, `whoosh-short`, `whoosh-cinematic`, `pop`, `click`, `click-soft`, `key-press`, `typing`, `riser`, `impact-bass-1`, `impact-bass-2`, `sparkle`, `chime`, `ping`, `notification`, `error`, `glitch-1/2/3` (`manifest.json` beside them has durations and recommended uses). Copy the ones you use into the project's `assets/sfx/`.
