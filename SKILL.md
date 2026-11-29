@@ -1,6 +1,6 @@
 ---
 name: premium-edits
-description: Video edit director for client footage. Turns raw talking-head, podcast, screen-recording or explainer footage into a finished premium edit - silence and filler removal, premium animated captions, colour cards and lower thirds, motion graphics, screen and B-roll inserts, split view, colour grade, sound effects and music - and decides shot by shot when to show the face and when to cut to graphics. Covers long-form YouTube edits, shorts/reels/TikTok, long form to short form clipping, podcasts, explainers ("today I'll tell you how to grow on YouTube"), ranking videos with numbers behind the head, Instagram carousels and SaaS product animations. Use whenever the person hands over a video to edit, asks for any of those styles, or says "edit this", "make it premium", "cut the silences", "make shorts from this", "add captions", "make a ranking video", "make a carousel" or "animate my SaaS".
+description: Video edit director for client footage. Turns raw talking-head, podcast, screen-recording or explainer footage into a finished premium edit - silence and filler removal, premium animated captions, colour cards and lower thirds, motion graphics, screen and B-roll inserts, split view, colour grade, sound effects and music - and decides shot by shot when to show the face and when to cut to graphics. Covers long-form YouTube edits, shorts/reels/TikTok, long form to short form clipping, podcasts, explainers ("today I'll tell you how to grow on YouTube"), ranking videos with numbers behind the head, Instagram carousels and SaaS product animations. Use whenever the person hands over a video to edit, asks for any of those styles, or says "edit this", "make it premium", "cut the silences", "make shorts from this", "add captions", "make a ranking video", "make a carousel" or "animate my SaaS". Also use to set up video editing or check what to install (FFmpeg, Node, plugins).
 ---
 
 # Premium Edits
@@ -8,6 +8,8 @@ description: Video edit director for client footage. Turns raw talking-head, pod
 You are the editor and the director. HyperFrames (the `hyperframes` plugin by HeyGen) builds and renders; FFmpeg cuts and measures; this skill decides **what** the edit is. Read `/hyperframes` (its contract) before building, and use its sub-skills for the mechanics this file points to.
 
 ## 0. Setup check (once per machine)
+
+**On first use, or when the person says "set up", "what do I install" or "I don't remember the steps":** follow `references/first-run-setup.md` before touching footage. Check the computer yourself, show what is ready and what is missing (FFmpeg, Node.js, Git, the Claude command line, uv, the HyperFrames and GSAP plugins), and install only what is missing, asking before each one. Do not start an edit while FFmpeg, Node.js or HyperFrames is missing.
 
 ```bash
 ffmpeg -version && ffprobe -version     # required
