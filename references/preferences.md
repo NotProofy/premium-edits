@@ -40,6 +40,7 @@ _Last updated: YYYY-MM-DD_
 ## Sound
 - Music: genre/feel ______   volume under voice ___   source ______ (licensed)
 - SFX: none / light / heavy   Liked: ______   Disliked: ______
+- Sound roles (blank = house default): hook ______  zoom ______  caption ______  transition ______  text ______  reveal ______  cta ______
 - Loudness: −14 LUFS (social) / −16 (podcast)
 
 ## Reference videos

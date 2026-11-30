@@ -8,6 +8,7 @@ People coming from CapCut ask for features by the names they know. Map the ask t
 | Motion graphics, icons, stickers | `fx-kit` `badge`, `draw`, `counter`, `burst`; `/hyperframes-registry` for anything bigger |
 | Subscribe button, like, follow | `fx-kit` `subscribe` |
 | Sound effects | the pack in `assets/sfx/`, below, plus the HyperFrames set (`grade-and-sound.md`) |
+| Background music, beat sync, audio ducking | `music.md` |
 | Pencil art, sketch, cartoon or comic look | `scripts/art.mjs clip` + `art-kit` `artClip` |
 | Neon effect, glow, neon text, outline | `art.mjs clip neon`, `art-kit` `neonText`, `neonFrame` |
 | Doodles, scribbles, hand-drawn underline | `art-kit` `pencil` |
@@ -62,9 +63,30 @@ Every effect brings its own sound, timed so its peak lands one frame after the p
 | `pe-pop`, `pe-pop-low`, `pe-tick` | a badge or number landing; a bigger card; a list tick |
 | `pe-click`, `pe-bell` | a tapped button; the subscribe bell |
 | `pe-hit`, `pe-riser` | hook or reveal; the build-up into it |
+| `pe-impact`, `pe-zoom`, `pe-keys`, `pe-flash`, `pe-mouth-pop`, `pe-metal-riser`, `pe-ding` | the house sound roles, below |
 | `pe-shutter`, `pe-typing`, `pe-glitch`, `pe-sparkle` | freeze frame or art moment; typed text; glitch or neon; CTA |
 
 Volumes: 0.3-0.6 under speech, `pe-glitch` 0.15-0.25 (it is dense). The recorded HyperFrames set sounds more natural for whooshes and impacts; mix the two and rotate. You cannot hear: measure, and ask the person to listen once.
+
+### Sound roles: the house sound design
+
+Use these for every short and YouTube edit unless the person's `preferences.md` says otherwise. `templates/sfx-roles.mjs` resolves them and times them.
+
+| Role | Sound | Goes on |
+| --- | --- | --- |
+| hook | `pe-impact`, deep cinematic impact | the hook on frame 0, once |
+| zoom | `pe-zoom`, large swish | zooms and push-ins (the keyframed ones, not every jump cut) |
+| caption | `pe-keys`, keyboard typing | 2-3 key captions in a short, never most of them |
+| transition | `pe-flash`, camera flash | transitions and art moments |
+| text | `pe-mouth-pop`, mouth-style pop | text cards, step cards, badges |
+| reveal | `pe-metal-riser`, metallic riser | ends exactly on a reveal, once or twice |
+| cta | `pe-ding`, bell ding | subscribe tapped, follow chip, end CTA |
+
+When a cue list uses roles, drop the effects' own sounds (keep `pe-click` for the button tap) so nothing doubles.
+
+**The person's own sounds:** a file in `raw/sfx/` named after the role (`hook.mp3`, `zoom.wav`, ...) replaces the default, levelled and aligned on its loudest moment. Ask once whether they are licensed to use it in this video.
+
+**"Use the CapCut sound called X":** sounds in CapCut's library, Pro ones above all, are licensed through CapCut. Never extract, record, download from a re-upload, or recreate a named sound. Use the role's own sound, and when they want that exact one, give them `cueSheet()` plus a no-SFX render: they open it in CapCut and add the sounds there at the listed times, under their own CapCut licence.
 
 Do not commit or redistribute the HyperFrames/Pixabay files as a sound pack: that license covers use inside a video, not handing out the sounds. Music and sounds from CapCut's library have their own license, so the person must check it before using them outside CapCut or in paid work.
 

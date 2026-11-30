@@ -84,6 +84,48 @@
       "length_s": 0.92,
       "peak_s": 0.224,
       "use": "CTA chip, highlight, win moment"
+    },
+    "pe-ding": {
+      "file": "pe-ding.mp3",
+      "length_s": 1.5,
+      "peak_s": 0.002,
+      "use": "CTA: one clear bell ding"
+    },
+    "pe-impact": {
+      "file": "pe-impact.mp3",
+      "length_s": 1.5,
+      "peak_s": 0.009,
+      "use": "hook: deep, punchy cinematic impact"
+    },
+    "pe-zoom": {
+      "file": "pe-zoom.mp3",
+      "length_s": 0.75,
+      "peak_s": 0.326,
+      "use": "zoom or push-in: large swish with a low body"
+    },
+    "pe-keys": {
+      "file": "pe-keys.mp3",
+      "length_s": 0.574,
+      "peak_s": 0.45,
+      "use": "a few key captions: short burst of keyboard typing"
+    },
+    "pe-flash": {
+      "file": "pe-flash.mp3",
+      "length_s": 0.61,
+      "peak_s": 0.002,
+      "use": "transition: camera flash with shutter and charge tail"
+    },
+    "pe-mouth-pop": {
+      "file": "pe-mouth-pop.mp3",
+      "length_s": 0.1,
+      "peak_s": 0.002,
+      "use": "text card or badge: soft mouth-style pop"
+    },
+    "pe-metal-riser": {
+      "file": "pe-metal-riser.mp3",
+      "length_s": 1.7,
+      "peak_s": 1.629,
+      "use": "reveal: metallic riser that ends on the hit"
     }
   }
 }

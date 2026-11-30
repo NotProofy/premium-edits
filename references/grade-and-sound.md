@@ -34,6 +34,7 @@ Defaults from `/hyperframes` → `references/sound.md`; levels and mixing from `
 - Voice peaks at −1 dBTP or lower. Final mix −14 LUFS (YouTube, Shorts, Reels, TikTok), −16 LUFS (podcasts).
 
 ### Music
+- Follow `music.md`: where to get a track, and `scripts/music.mjs` for the ducked bed.
 - Client's own track first. Otherwise a track that matches the feel and tempo, from a source the client is licensed to use.
 - Under voice ~0.12-0.15 volume, ducked automatically under speech (`audio-duck.mjs` in `/media-use`).
 - Enter at a strong bar, swell in pauses and chapter cards, end on a bar line with a short fade.
@@ -55,7 +56,7 @@ Defaults from `/hyperframes` → `references/sound.md`; levels and mixing from `
 
 ### Our own SFX pack
 
-`assets/sfx/` in this skill: 14 original sounds with peak times in `manifest.json`, and `sfxAudio()` in `templates/fx-kit.mjs` to place them. See `effects-toolkit.md`.
+`assets/sfx/` in this skill: 21 original sounds with peak times in `manifest.json`, and `sfxAudio()` in `templates/fx-kit.mjs` to place them. See `effects-toolkit.md`.
 
 ### Bundled SFX (no account, no network)
 
